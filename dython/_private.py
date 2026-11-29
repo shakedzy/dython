@@ -102,8 +102,8 @@ def remove_incomplete_samples(
     
     x = [v if v is not None else np.nan for v in x]     # pyright: ignore[reportAssignmentType]
     y = [v if v is not None else np.nan for v in y]     # pyright: ignore[reportAssignmentType]
-    arr = np.array([x, y]).transpose()
-    arr = arr[~np.isnan(arr).any(axis=1)].transpose()
+    arr = np.array([x, y], dtype=object).transpose()
+    arr = arr[~pd.isnull(arr).any(axis=1)].transpose()
     if isinstance(x, list):
         return arr[0].tolist(), arr[1].tolist()
     else:
