@@ -74,3 +74,33 @@ def test_associations_with_inf_nan_values():
     result = associations(df, nominal_columns=['cat1', 'cat2'], plot=False)
     assert 'corr' in result
 
+
+
+def test_cramers_v_with_drop_strategy_and_strings():
+    """Test Cramer's V with drop nan strategy on string data"""
+    x = ['a', 'a', 'b', 'b', None, 'c']
+    y = ['x', 'x', 'x', 'y', 'y', 'y']
+    
+    result = cramers_v(x, y, nan_strategy='drop')
+    assert isinstance(result, float)
+    assert 0.0 <= result <= 1.0
+
+
+def test_theils_u_with_drop_strategy_and_strings():
+    """Test Theil's U with drop nan strategy on string data"""
+    x = ['a', 'a', 'b', 'b', np.nan, 'c']
+    y = ['x', 'x', 'x', 'y', 'y', 'y']
+    
+    result = theils_u(x, y, nan_strategy='drop')
+    assert isinstance(result, float)
+    assert 0.0 <= result <= 1.0
+
+
+def test_correlation_ratio_with_drop_strategy_and_strings():
+    """Test correlation ratio with drop nan strategy on string categories"""
+    categories = ['a', 'a', 'b', 'b', None, 'b']
+    measurements = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    
+    result = correlation_ratio(categories, measurements, nan_strategy='drop')
+    assert isinstance(result, float)
+    assert 0.0 <= result <= 1.0
