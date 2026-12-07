@@ -15,7 +15,13 @@ from collections import Counter
 from matplotlib.colors import Colormap
 from matplotlib.axes._axes import Axes
 from typing import Any, Callable, Iterable, Literal, cast, overload
-from ._private import convert, remove_incomplete_samples, replace_nan_with_value, plot_or_not
+from ._private import (
+    convert,
+    fill_missing_values,
+    plot_or_not,
+    remove_incomplete_samples,
+    replace_nan_with_value,
+)
 from .data_utils import identify_columns_by_type
 from .typing import Number, OneDimArray, TwoDimArray, AssociationsResult
 
@@ -538,7 +544,7 @@ def associations(
         # handling pandas categorical
         df = _handling_category_for_nan_imputation(df, nan_replace_value)
 
-        df = _fill_missing_values(df, nan_replace_value)
+        df = fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
@@ -951,34 +957,6 @@ def _plot_associations(
     return ax
 
 
-def _fill_missing_values(df: pd.DataFrame, value: Any) -> pd.DataFrame:
-    # Pandas string columns cannot store a non-string replacement value.
-    for idx, (name, dtype) in enumerate(df.dtypes.items()):
-        if not isinstance(dtype, pd.StringDtype):
-            continue
-        column = df.iloc[:, idx]
-        missing = column.isna()
-        if not missing.any():
-            continue
-        replacement = value
-        if isinstance(value, (dict, pd.Series, pd.DataFrame)):
-            replacement = value.get(name)
-        if isinstance(replacement, pd.Series):
-            replacements = replacement.reindex(column.index)[missing]
-            needs_object = pd.api.types.infer_dtype(replacements) not in {
-                "string", "empty"
-            }
-        else:
-            needs_object = (
-                pd.api.types.is_scalar(replacement)
-                and pd.notna(replacement)
-                and not isinstance(replacement, str)
-            )
-        if needs_object:
-            df.isetitem(idx, column.astype(object))
-    return df.fillna(value)
-
-
 def _handling_category_for_nan_imputation(
     dataset: pd.DataFrame, 
     nan_replace_value: Any
@@ -1240,7 +1218,7 @@ def numerical_encoding(
     """
     df = convert(dataset, pd.DataFrame) 
     if nan_strategy == _REPLACE:
-        df = _fill_missing_values(df, nan_replace_value)
+        df = fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
