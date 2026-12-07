@@ -19,11 +19,11 @@ def test_numerical_encoding_basic():
 def test_numerical_encoding_auto():
     """Test numerical encoding with auto detection"""
     df = pd.DataFrame({
-        'cat1': ['a', 'b', 'c', 'a'],
+        'cat1': pd.Series(['a', 'b', 'c', 'a'], dtype='string'),
         'num': [1, 2, 3, 4]
     })
     result = numerical_encoding(df, nominal_columns='auto')
-    assert isinstance(result, pd.DataFrame)
+    assert set(result.columns) == {'cat1_a', 'cat1_b', 'cat1_c', 'num'}
 
 
 def test_numerical_encoding_all():
@@ -89,12 +89,15 @@ def test_numerical_encoding_return_dict():
 def test_numerical_encoding_with_nan_replace():
     """Test numerical encoding with nan replace strategy"""
     df = pd.DataFrame({
-        'cat1': ['a', 'b', None, 'a'],
+        'cat1': pd.Series(['0', '0', None, '0'], dtype='string'),
         'num': [1, 2, 3, np.nan]
     })
-    result = numerical_encoding(df, nominal_columns=['cat1'], nan_strategy='replace', nan_replace_value=0)
-    assert isinstance(result, pd.DataFrame)
-    assert not result.isnull().any().any()
+    result, labels = numerical_encoding(
+        df, nominal_columns=['cat1'], drop_fact_dict=False, nan_replace_value=0
+    )
+    assert labels['cat1'].tolist() == ['0', 0]
+    assert result['cat1'].tolist() == [0, 0, 1, 0]
+    assert result['num'].tolist() == [1, 2, 3, 0]
 
 
 def test_numerical_encoding_with_nan_drop_samples():
