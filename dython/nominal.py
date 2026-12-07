@@ -8,6 +8,7 @@ import scipy.stats as ss
 import matplotlib.pyplot as plt
 import concurrent.futures as cf
 import scipy.cluster.hierarchy as sch
+from scipy.spatial.distance import pdist
 from itertools import repeat
 from psutil import cpu_count
 from collections import Counter
@@ -332,7 +333,9 @@ def identify_nominal_columns(dataset: TwoDimArray) -> list[Any]:
     ['col1']
 
     """
-    return identify_columns_by_type(dataset, include=["object", "category"])
+    return identify_columns_by_type(
+        dataset, include=["object", "category", "string"]
+    )
 
 
 def identify_numeric_columns(dataset: TwoDimArray) -> list[Any]:
@@ -535,7 +538,7 @@ def associations(
         # handling pandas categorical
         df = _handling_category_for_nan_imputation(df, nan_replace_value)
 
-        df.fillna(nan_replace_value, inplace=True)
+        df = _fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
@@ -948,6 +951,34 @@ def _plot_associations(
     return ax
 
 
+def _fill_missing_values(df: pd.DataFrame, value: Any) -> pd.DataFrame:
+    # Pandas string columns cannot store a non-string replacement value.
+    for idx, (name, dtype) in enumerate(df.dtypes.items()):
+        if not isinstance(dtype, pd.StringDtype):
+            continue
+        column = df.iloc[:, idx]
+        missing = column.isna()
+        if not missing.any():
+            continue
+        replacement = value
+        if isinstance(value, (dict, pd.Series, pd.DataFrame)):
+            replacement = value.get(name)
+        if isinstance(replacement, pd.Series):
+            replacements = replacement.reindex(column.index)[missing]
+            needs_object = pd.api.types.infer_dtype(replacements) not in {
+                "string", "empty"
+            }
+        else:
+            needs_object = (
+                pd.api.types.is_scalar(replacement)
+                and pd.notna(replacement)
+                and not isinstance(replacement, str)
+            )
+        if needs_object:
+            df.isetitem(idx, column.astype(object))
+    return df.fillna(value)
+
+
 def _handling_category_for_nan_imputation(
     dataset: pd.DataFrame, 
     nan_replace_value: Any
@@ -1209,7 +1240,7 @@ def numerical_encoding(
     """
     df = convert(dataset, pd.DataFrame) 
     if nan_strategy == _REPLACE:
-        df.fillna(nan_replace_value, inplace=True)
+        df = _fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
@@ -1291,8 +1322,7 @@ def cluster_correlations(
     """
     df = convert(corr_mat, pd.DataFrame)
     if indices is None:
-        X = df.values
-        d = sch.distance.pdist(X)
+        d = pdist(df.to_numpy())
         L = sch.linkage(d, method="complete")
         ind: OneDimArray = sch.fcluster(L, 0.5 * d.max(), "distance") 
     else:
