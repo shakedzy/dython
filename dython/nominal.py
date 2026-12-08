@@ -8,13 +8,20 @@ import scipy.stats as ss
 import matplotlib.pyplot as plt
 import concurrent.futures as cf
 import scipy.cluster.hierarchy as sch
+from scipy.spatial.distance import pdist
 from itertools import repeat
 from psutil import cpu_count
 from collections import Counter
 from matplotlib.colors import Colormap
 from matplotlib.axes._axes import Axes
 from typing import Any, Callable, Iterable, Literal, cast, overload
-from ._private import convert, remove_incomplete_samples, replace_nan_with_value, plot_or_not
+from ._private import (
+    convert,
+    fill_missing_values,
+    plot_or_not,
+    remove_incomplete_samples,
+    replace_nan_with_value,
+)
 from .data_utils import identify_columns_by_type
 from .typing import Number, OneDimArray, TwoDimArray, AssociationsResult
 
@@ -332,7 +339,9 @@ def identify_nominal_columns(dataset: TwoDimArray) -> list[Any]:
     ['col1']
 
     """
-    return identify_columns_by_type(dataset, include=["object", "category"])
+    return identify_columns_by_type(
+        dataset, include=["object", "category", "string"]
+    )
 
 
 def identify_numeric_columns(dataset: TwoDimArray) -> list[Any]:
@@ -535,7 +544,7 @@ def associations(
         # handling pandas categorical
         df = _handling_category_for_nan_imputation(df, nan_replace_value)
 
-        df.fillna(nan_replace_value, inplace=True)
+        df = fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
@@ -1209,7 +1218,7 @@ def numerical_encoding(
     """
     df = convert(dataset, pd.DataFrame) 
     if nan_strategy == _REPLACE:
-        df.fillna(nan_replace_value, inplace=True)
+        df = fill_missing_values(df, nan_replace_value)
     elif nan_strategy == _DROP_SAMPLES:
         df.dropna(axis=0, inplace=True)
     elif nan_strategy == _DROP_FEATURES:
@@ -1291,8 +1300,7 @@ def cluster_correlations(
     """
     df = convert(corr_mat, pd.DataFrame)
     if indices is None:
-        X = df.values
-        d = sch.distance.pdist(X)
+        d = pdist(df.to_numpy())
         L = sch.linkage(d, method="complete")
         ind: OneDimArray = sch.fcluster(L, 0.5 * d.max(), "distance") 
     else:

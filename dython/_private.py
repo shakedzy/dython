@@ -121,3 +121,31 @@ def replace_nan_with_value(
     )  # NaN != NaN
     y = np.array([v if v == v and v is not None else value for v in y])
     return x, y
+
+
+def fill_missing_values(df: pd.DataFrame, value: Any) -> pd.DataFrame:
+    # Pandas string columns cannot store a non-string replacement value.
+    for idx, (name, dtype) in enumerate(df.dtypes.items()):
+        if not isinstance(dtype, pd.StringDtype):
+            continue
+        column = df.iloc[:, idx]
+        missing = column.isna()
+        if not missing.any():
+            continue
+        replacement = value
+        if isinstance(value, (dict, pd.Series, pd.DataFrame)):
+            replacement = value.get(name)
+        if isinstance(replacement, pd.Series):
+            replacements = replacement.reindex(column.index)[missing]
+            needs_object = pd.api.types.infer_dtype(replacements) not in {
+                "string", "empty"
+            }
+        else:
+            needs_object = (
+                pd.api.types.is_scalar(replacement)
+                and pd.notna(replacement)
+                and not isinstance(replacement, str)
+            )
+        if needs_object:
+            df.isetitem(idx, column.astype(object))
+    return df.fillna(value)

@@ -1,5 +1,8 @@
 # Change Log
 
+## 0.7.13 _(dev)_
+* _Dython now officially supports Python 3.15, dropping support for Python 3.10_ (issue [#180](https://github.com/shakedzy/dython/issues/180))
+
 ## 0.7.12
 * _Dython now officially supports Python 3.14_
 * Added new tests (issue [#172](https://github.com/shakedzy/dython/issues/172))
