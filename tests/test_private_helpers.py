@@ -72,6 +72,26 @@ def test_remove_incomplete_cases_all_nan(x_y):
     assert len(x_) == len(y_) == 0
 
 
+def test_remove_incomplete_cases_strings_with_none():
+    x = ["a", "b", None, "c"]
+    y = ["x", "x", "y", "y"]
+
+    x_, y_ = remove_incomplete_samples(x, y)
+
+    assert x_ == ["a", "b", "c"]
+    assert y_ == ["x", "x", "y"]
+
+
+def test_remove_incomplete_cases_strings_with_nan():
+    x = ["a", "b", np.nan, "c"]
+    y = ["x", "x", "x", "y"]
+
+    x_, y_ = remove_incomplete_samples(x, y)
+
+    assert x_ == ["a", "b", "c"]
+    assert y_ == ["x", "x", "y"]
+
+
 def test_replace_nan_one_nan_each(x_y):
     x, y = x_y
     x[0] = None
