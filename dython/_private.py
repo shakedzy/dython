@@ -102,8 +102,12 @@ def remove_incomplete_samples(
     
     x = [v if v is not None else np.nan for v in x]     # pyright: ignore[reportAssignmentType]
     y = [v if v is not None else np.nan for v in y]     # pyright: ignore[reportAssignmentType]
-    arr = np.array([x, y]).transpose()
-    arr = arr[~np.isnan(arr).any(axis=1)].transpose()
+    arr = np.array([x, y])
+    if arr.dtype.kind in "US":      # numpy coerces np.nan into the literal string "nan"
+        arr = np.array([x, y], dtype=object)
+    # Numeric inputs must keep infinities regardless of pandas' NA settings.
+    missing = pd.isnull(arr) if arr.dtype.kind == "O" else np.isnan(arr)
+    arr = arr[:, ~missing.any(axis=0)]
     if isinstance(x, list):
         return arr[0].tolist(), arr[1].tolist()
     else:
