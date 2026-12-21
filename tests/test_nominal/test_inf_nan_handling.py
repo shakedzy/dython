@@ -136,6 +136,28 @@ def test_correlation_ratio_drop_preserves_numeric_precision(categories):
     assert result == pytest.approx(1 / np.sqrt(2))
 
 
+@pytest.mark.parametrize(
+    "measurements",
+    [
+        np.array([1024, 1025, 1026, 1027], dtype=np.float16),
+        np.array([100_000_000, 100_000_008, 100_000_016, 100_000_024], dtype=np.float32),
+    ],
+)
+def test_string_drop_preserves_existing_correlation_ratio_paths(measurements):
+    categories = ["a", "a", "b", "b"]
+    # Pin the pre-#179 results until the broader precision change is addressed.
+    legacy = pytest.approx(np.sqrt(2 / 3))
+    assert correlation_ratio(categories, measurements) == legacy
+    df = pd.DataFrame({"category": categories, "value": measurements})
+    corr = associations(df, nominal_columns=["category"], plot=False)["corr"]
+    assert corr.loc["category", "value"] == legacy
+
+    # Numeric drop already promoted these inputs. String drop should match it.
+    expected = pytest.approx(2 / np.sqrt(5))
+    assert correlation_ratio([0, 0, 1, 1], measurements, nan_strategy="drop") == expected
+    assert correlation_ratio(categories, measurements, nan_strategy="drop") == expected
+
+
 @pytest.mark.skipif(
     int(pd.__version__.split(".")[0]) >= 3, reason="Option removed in pandas 3"
 )
