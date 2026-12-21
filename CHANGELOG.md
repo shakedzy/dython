@@ -1,7 +1,8 @@
 # Change Log
 
-## 0.7.13 _(dev)_
+## 0.7.13
 * _Dython now officially supports Python 3.15, dropping support for Python 3.10_ (issue [#180](https://github.com/shakedzy/dython/issues/180))
+* `nan_strategy='drop'` crashes on string data (issue [#178](https://github.com/shakedzy/dython/issues/178), co-authored by **[@Jefferyjia](https://github.com/Jefferyjia)**)
 
 ## 0.7.12
 * _Dython now officially supports Python 3.14_
