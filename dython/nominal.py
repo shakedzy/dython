@@ -290,7 +290,10 @@ def correlation_ratio(
             categories, measurements
         )
     categories_array = convert(categories, np.ndarray)  
-    measurements_array = convert(measurements, np.ndarray) 
+    measurements_array = convert(measurements, np.ndarray)
+    # Rounded group means can inflate eta above one for low-precision floats.
+    if measurements_array.dtype in (np.float16, np.float32):
+        measurements_array = measurements_array.astype(np.float64)
     fcat, _ = pd.factorize(categories_array) 
     cat_num = np.max(fcat) + 1
     y_avg_array = np.zeros(cat_num)

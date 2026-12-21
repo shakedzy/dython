@@ -105,8 +105,9 @@ def remove_incomplete_samples(
     arr = np.array([x, y])
     if arr.dtype.kind in "US":      # numpy coerces np.nan into the literal string "nan"
         arr = np.array([x, y], dtype=object)
-    arr = arr.transpose()
-    arr = arr[~pd.isnull(arr).any(axis=1)].transpose()
+    # Numeric inputs must keep infinities regardless of pandas' NA settings.
+    missing = pd.isnull(arr) if arr.dtype.kind == "O" else np.isnan(arr)
+    arr = arr[:, ~missing.any(axis=0)]
     if isinstance(x, list):
         return arr[0].tolist(), arr[1].tolist()
     else:

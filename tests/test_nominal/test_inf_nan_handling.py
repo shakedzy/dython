@@ -126,19 +126,23 @@ def test_correlation_ratio_with_drop_strategy_and_strings():
     assert result == pytest.approx(expected)
 
 
-def test_correlation_ratio_drop_preserves_numeric_precision():
-    """Dropping incomplete samples must not downcast the measurements dtype.
-
-    With float32 measurements, computing eta in float32 yields sqrt(2) > 1.
-    The drop path must preserve NumPy's numeric promotion (int categories +
-    float32 measurements -> float64), exactly as the non-drop path does.
-    """
-    categories = np.array([0, 0, 1, 1])
+@pytest.mark.parametrize("categories", [np.array([0, 0, 1, 1]), ["a", "a", "b", "b"]])
+def test_correlation_ratio_drop_preserves_numeric_precision(categories):
+    """Group means must retain differences smaller than a float32 step."""
     measurements = np.array(
-        [100000000, 100000008, 100000008, 100000016], dtype=np.float32
+        [100_000_000, 100_000_008, 100_000_008, 100_000_016], dtype=np.float32
     )
+    result = correlation_ratio(categories, measurements, nan_strategy="drop")
+    assert result == pytest.approx(1 / np.sqrt(2))
 
-    result = correlation_ratio(categories, measurements, nan_strategy='drop')
 
-    assert result <= 1.0
-    assert result == pytest.approx(0.7071067811865476)
+@pytest.mark.skipif(
+    int(pd.__version__.split(".")[0]) >= 3, reason="Option removed in pandas 3"
+)
+@pytest.mark.filterwarnings("ignore:use_inf_as_na option is deprecated:FutureWarning")
+def test_theils_u_drop_keeps_infinity_with_pandas_option():
+    x = [0.0, 0.0, 1.0, np.inf]
+    y = [0.0, 0.0, 1.0, 0.0]
+    expected = theils_u(x, y, nan_strategy="drop")
+    with pd.option_context("mode.use_inf_as_na", True):
+        assert theils_u(x, y, nan_strategy="drop") == pytest.approx(expected)
