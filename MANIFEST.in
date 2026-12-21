@@ -1,2 +1,2 @@
-include *.md, VERSION, dev_requirements.txt
+include README.md VERSION dev_requirements.txt
 include requirements.txt
