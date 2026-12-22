@@ -143,17 +143,15 @@ def test_correlation_ratio_drop_preserves_numeric_precision(categories):
         np.array([100_000_000, 100_000_008, 100_000_016, 100_000_024], dtype=np.float32),
     ],
 )
-def test_string_drop_preserves_existing_correlation_ratio_paths(measurements):
+def test_low_precision_correlation_ratio_paths_agree(measurements):
     categories = ["a", "a", "b", "b"]
-    # Pin the pre-#179 results until the broader precision change is addressed.
-    legacy = pytest.approx(np.sqrt(2 / 3))
-    assert correlation_ratio(categories, measurements) == legacy
+    # All paths now match the exact result (issue #183).
+    expected = pytest.approx(2 / np.sqrt(5))
+    assert correlation_ratio(categories, measurements) == expected
     df = pd.DataFrame({"category": categories, "value": measurements})
     corr = associations(df, nominal_columns=["category"], plot=False)["corr"]
-    assert corr.loc["category", "value"] == legacy
+    assert corr.loc["category", "value"] == expected
 
-    # Numeric drop already promoted these inputs. String drop should match it.
-    expected = pytest.approx(2 / np.sqrt(5))
     assert correlation_ratio([0, 0, 1, 1], measurements, nan_strategy="drop") == expected
     assert correlation_ratio(categories, measurements, nan_strategy="drop") == expected
 
