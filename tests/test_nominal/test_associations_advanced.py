@@ -325,6 +325,21 @@ def test_replot_last_associations():
     assert ax is not None
 
 
+def test_replot_last_associations_falsy_overrides():
+    """False and 0 are explicit values, and must not fall back to the last call's values"""
+    df = pd.DataFrame({
+        'num1': [1.0, 2.0, 3.0, 4.0],
+        'num2': [2.0, 1.0, 4.0, 3.0],
+    })
+    associations(df, plot=False)
+
+    ax = replot_last_associations(annot=False, cbar=False, vmin=0.0, plot=False)
+
+    assert len(ax.texts) == 0
+    assert ax.collections[-1].colorbar is None
+    assert ax.collections[-1].get_clim() == (0.0, 1.0)
+
+
 def test_replot_last_associations_without_prior():
     """Test replot_last_associations without prior associations call"""
     from dython.nominal import _ASSOC_PLOT_PARAMS

@@ -864,7 +864,8 @@ def replot_last_associations(
     new_vars.pop("plot")
     plot_vars = _ASSOC_PLOT_PARAMS.copy()
     for v in new_vars:
-        plot_vars[v] = new_vars[v] or plot_vars[v]
+        if new_vars[v] is not None:
+            plot_vars[v] = new_vars[v]
     return _plot_associations(ax, filename, plot, **plot_vars)
 
 
@@ -941,9 +942,12 @@ def _plot_associations(
     mask = np.vectorize(lambda x: not bool(x))(inf_nan_mask) + np.vectorize(
         lambda x: not bool(x)
     )(sv_mask)
-    vmin = vmin or (
-        -1.0 if len(displayed_features_set) - len(nominal_columns) >= 2 else 0.0
-    )
+    if vmin is None:
+        vmin = (
+            -1.0
+            if len(displayed_features_set) - len(nominal_columns) >= 2
+            else 0.0
+        )
     ax = sns.heatmap(
         corr,
         cmap=cmap,
