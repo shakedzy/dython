@@ -585,7 +585,7 @@ def associations(
         if isinstance(display_rows, str) and display_rows == "all":
             display_rows = columns.tolist()   # pyright: ignore[reportAssignmentType]
         elif isinstance(display_rows, str) or isinstance(display_rows, int):
-            display_columns = [display_rows]  
+            display_rows = [display_rows]
 
     if hide_columns is not None:
         if isinstance(hide_columns, str) or isinstance(hide_columns, int):

@@ -325,6 +325,23 @@ def test_replot_last_associations():
     assert ax is not None
 
 
+@pytest.mark.parametrize("display_rows", ["age", 0])
+def test_associations_display_rows_single_name(display_rows):
+    """A single row name (not wrapped in a list) should select that row only"""
+    df = pd.DataFrame({
+        display_rows: [1.0, 2.0, 3.0, 4.0],
+        'height': [2.0, 1.0, 4.0, 3.0],
+        'city': ['a', 'a', 'b', 'b'],
+    })
+
+    corr = associations(df, display_rows=display_rows, compute_only=True)['corr']
+    expected = associations(df, display_rows=[display_rows], compute_only=True)['corr']
+
+    pd.testing.assert_frame_equal(corr, expected)
+    assert corr.index.tolist() == [display_rows]
+    assert corr.columns.tolist() == df.columns.tolist()
+
+
 def test_replot_last_associations_without_prior():
     """Test replot_last_associations without prior associations call"""
     from dython.nominal import _ASSOC_PLOT_PARAMS
