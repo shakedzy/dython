@@ -58,7 +58,9 @@ def _draw_estimated_optimal_threshold_mark(
     a = np.zeros((len(x_axis), 2))
     a[:, 0] = x_axis
     a[:, 1] = y_axis
-    a = a[a[:, 0] != a[:, 1]]
+    # points on the diagonal are ignored, `kept` maps the others to the full curve
+    kept = np.flatnonzero(a[:, 0] != a[:, 1])
+    a = a[kept]
     if metric == "roc":
         dists = [ # optimal: (0,1)
             lambda row: row[0] ** 2 + (1 - row[1]) ** 2,        # geo
@@ -70,7 +72,7 @@ def _draw_estimated_optimal_threshold_mark(
           ] 
     output_tuples = []
     for dist, marker in zip(dists, ['o','x']):
-        amin = np.apply_along_axis(dist, 1, a).argmin()
+        amin = kept[np.apply_along_axis(dist, 1, a).argmin()]
         ax.plot(x_axis[amin], y_axis[amin], color=color, marker=marker, ms=ms)      # pyright: ignore[reportCallIssue, reportArgumentType]
         ax.annotate(
             "{th:{fmt}}".format(th=thresholds[amin], fmt=fmt),                      # pyright: ignore[reportCallIssue, reportArgumentType]
