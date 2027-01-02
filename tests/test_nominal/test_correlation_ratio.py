@@ -84,6 +84,7 @@ def test_correlation_ratio_low_precision_matches_float64(
             2 / np.sqrt(5),
         ),
         (1e16 + np.array([0.0, 2.0, 2.0, 4.0]), 1 / np.sqrt(2)),
+        (2**53 + np.array([0, 2, 1, 1], dtype=np.int64), 0.0),
     ],
 )
 @pytest.mark.parametrize("nan_strategy", ["replace", "drop"])
