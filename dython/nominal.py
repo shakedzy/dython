@@ -291,13 +291,21 @@ def correlation_ratio(
         )
     categories_array = convert(categories, np.ndarray)  
     measurements_array = convert(measurements, np.ndarray)
-    # Only the new string drop path bypasses NumPy's usual numeric promotion.
     if (
-        nan_strategy == _DROP
-        and categories_array.dtype.kind in "US"
-        and measurements_array.dtype in (np.float16, np.float32)
+        measurements_array.dtype.kind in "iu"
+        and not pd.isna(measurements_array).all()
     ):
-        measurements_array = measurements_array.astype(np.float64)
+        # Remove the common offset in integer arithmetic, as float64 cannot
+        # represent every integer above 2**53. Arrays which include or straddle
+        # zero are left unchanged, so the subtraction can never overflow.
+        min_value, max_value = measurements_array.min(), measurements_array.max()
+        if min_value > 0:
+            measurements_array = measurements_array - min_value
+        elif max_value < 0:
+            measurements_array = measurements_array - max_value
+    measurements_array = measurements_array.astype(np.float64)
+    # Centering keeps group means exact for measurements with large offsets.
+    measurements_array = measurements_array - np.mean(measurements_array)
     fcat, _ = pd.factorize(categories_array) 
     cat_num = np.max(fcat) + 1
     y_avg_array = np.zeros(cat_num)
